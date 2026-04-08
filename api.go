@@ -72,6 +72,7 @@ func (srv *RttyServer) ListenAPI() error {
 	authorized.GET("/groups", a.handleGroups)
 	authorized.GET("/devs", a.handleDevs)
 	authorized.GET("/dev/:devid", a.handleDev)
+	authorized.PUT("/dev/:devid/remark", a.handleDevRemark)
 	authorized.POST("/cmd/:devid", a.handleCmd)
 	authorized.Any("/web/:devid/:proto/:addr/*path", a.handleWeb)
 	authorized.Any("/web2/:group/:devid/:proto/:addr/*path", a.handleWeb2)
@@ -245,6 +246,7 @@ func (a *APIServer) handleDevs(c *gin.Context) {
 			Group:     dev.group,
 			ID:        dev.id,
 			Desc:      dev.desc,
+			Remark:    a.srv.GetDeviceRemark(dev.group, dev.id),
 			Connected: uint32(time.Now().Unix() - dev.timestamp),
 			Uptime:    dev.uptime,
 			Proto:     dev.proto,
@@ -262,6 +264,7 @@ func (a *APIServer) handleDev(c *gin.Context) {
 		info := &DeviceInfo{
 			ID:        dev.id,
 			Desc:      dev.desc,
+			Remark:    a.srv.GetDeviceRemark(dev.group, dev.id),
 			Connected: uint32(time.Now().Unix() - dev.timestamp),
 			Uptime:    dev.uptime,
 			Proto:     dev.proto,
@@ -271,6 +274,32 @@ func (a *APIServer) handleDev(c *gin.Context) {
 	} else {
 		c.Status(http.StatusNotFound)
 	}
+}
+
+func (a *APIServer) handleDevRemark(c *gin.Context) {
+	dev := a.srv.GetDevice(c.Query("group"), c.Param("devid"))
+	if dev == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	type remarkReq struct {
+		Remark string `json:"remark"`
+	}
+
+	req := &remarkReq{}
+	if err := c.BindJSON(req); err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+
+	if len(req.Remark) > 256 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "remark too long"})
+		return
+	}
+
+	a.srv.SetDeviceRemark(dev.group, dev.id, req.Remark)
+	c.Status(http.StatusOK)
 }
 
 func (a *APIServer) handleCmd(c *gin.Context) {

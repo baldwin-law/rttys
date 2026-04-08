@@ -33,6 +33,7 @@ type DeviceInfo struct {
 	Connected uint32 `json:"connected"`
 	Uptime    uint32 `json:"uptime"`
 	Desc      string `json:"description"`
+	Remark    string `json:"remark"`
 	Proto     uint8  `json:"proto"`
 	IPaddr    string `json:"ipaddr"`
 }

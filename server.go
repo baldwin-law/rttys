@@ -17,6 +17,7 @@ import (
 type RttyServer struct {
 	mu            sync.RWMutex
 	groups        sync.Map
+	remarks       sync.Map
 	cfg           Config
 	httpProxyPort int
 }
@@ -120,4 +121,27 @@ func (srv *RttyServer) GetGroup(group string, create bool) *DeviceGroup {
 		}
 		return val.(*DeviceGroup)
 	}
+}
+
+func (srv *RttyServer) remarkKey(group, id string) string {
+	return group + "\x00" + id
+}
+
+func (srv *RttyServer) GetDeviceRemark(group, id string) string {
+	if v, ok := srv.remarks.Load(srv.remarkKey(group, id)); ok {
+		return v.(string)
+	}
+
+	return ""
+}
+
+func (srv *RttyServer) SetDeviceRemark(group, id, remark string) {
+	key := srv.remarkKey(group, id)
+
+	if remark == "" {
+		srv.remarks.Delete(key)
+		return
+	}
+
+	srv.remarks.Store(key, remark)
 }

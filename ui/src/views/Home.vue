@@ -32,9 +32,11 @@
           </el-table-column>
           <el-table-column prop="ipaddr" :label="$t('ipaddr')" width="150" />
           <el-table-column prop="description" :label="$t('Description')" show-overflow-tooltip width="150" />
-          <el-table-column width="100">
+          <el-table-column prop="remark" :label="$t('Remark')" show-overflow-tooltip width="180" />
+          <el-table-column width="170">
             <template #default="{ row }">
               <el-space size="large">
+                <el-button text type="primary" @click="editRemark(row)">{{ $t('Remark') }}</el-button>
                 <el-icon size="25" color="black" style="cursor:pointer;" @click="connectDevice(row.id)"><TerminalIcon /></el-icon>
                 <el-icon size="25" color="#409EFF" style="cursor:pointer;" @click="connectDeviceWeb(row)"><IEIcon /></el-icon>
               </el-space>
@@ -58,13 +60,16 @@
 <script setup>
 import { ref, reactive, computed, onMounted, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { InternetExplorer as IEIcon } from '@vicons/fa'
 import { Terminal as TerminalIcon } from '@vicons/ionicons5'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import RttyCmd from '../components/RttyCmd.vue'
 import RttyWeb from '../components/RttyWeb.vue'
 import axios from 'axios'
 
 const router = useRouter()
+const { t } = useI18n()
 
 const rttyCmd = useTemplateRef('rttyCmd')
 
@@ -129,7 +134,9 @@ const handleLogout = () => {
 const handleSearch = () => {
   filteredDevices.value = devlists.value.filter((d) => {
     const filterStr = filterString.value.toLowerCase()
-    return d.id.toLowerCase().indexOf(filterStr) > -1 || d.description.toLowerCase().indexOf(filterStr) > -1
+    return d.id.toLowerCase().indexOf(filterStr) > -1 ||
+      d.description.toLowerCase().indexOf(filterStr) > -1 ||
+      (d.remark || '').toLowerCase().indexOf(filterStr) > -1
   })
 }
 
@@ -170,6 +177,24 @@ const connectDevice = (devid) => {
 const connectDeviceWeb = (dev) => {
   web.dev = dev
   web.modal = true
+}
+
+const editRemark = (dev) => {
+  ElMessageBox.prompt(t('Please input remark'), t('Set device remark'), {
+    inputValue: dev.remark || '',
+    inputPlaceholder: t('Please input remark'),
+    confirmButtonText: t('OK'),
+    cancelButtonText: t('Cancel')
+  }).then(({ value }) => {
+    axios.put(`/dev/${dev.id}/remark`, { remark: value || '' }, {
+      params: {
+        group: group.value
+      }
+    }).then(() => {
+      dev.remark = value || ''
+      ElMessage.success(t('Remark updated'))
+    })
+  }).catch(() => {})
 }
 
 const showCmdForm = () => rttyCmd.value.showCmdForm()
