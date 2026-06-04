@@ -17,7 +17,8 @@ import (
 type RttyServer struct {
 	mu            sync.RWMutex
 	groups        sync.Map
-	remarks       sync.Map
+	remarks       map[string]string
+	remarksMux    sync.Mutex
 	cfg           Config
 	httpProxyPort int
 }
@@ -123,25 +124,52 @@ func (srv *RttyServer) GetGroup(group string, create bool) *DeviceGroup {
 	}
 }
 
+func (srv *RttyServer) LoadRemarks() error {
+	srv.remarks = make(map[string]string)
+
+	if srv.cfg.RemarksFile == "" {
+		return nil
+	}
+
+	remarks, err := loadRemarksFile(srv.cfg.RemarksFile)
+	if err != nil {
+		return err
+	}
+
+	srv.remarks = remarks
+	return nil
+}
+
 func (srv *RttyServer) remarkKey(group, id string) string {
 	return group + "\x00" + id
 }
 
 func (srv *RttyServer) GetDeviceRemark(group, id string) string {
-	if v, ok := srv.remarks.Load(srv.remarkKey(group, id)); ok {
-		return v.(string)
-	}
-
-	return ""
+	srv.remarksMux.Lock()
+	remark := srv.remarks[srv.remarkKey(group, id)]
+	srv.remarksMux.Unlock()
+	return remark
 }
 
 func (srv *RttyServer) SetDeviceRemark(group, id, remark string) {
 	key := srv.remarkKey(group, id)
 
+	srv.remarksMux.Lock()
 	if remark == "" {
-		srv.remarks.Delete(key)
-		return
+		delete(srv.remarks, key)
+	} else {
+		srv.remarks[key] = remark
 	}
 
-	srv.remarks.Store(key, remark)
+	snapshot := make(map[string]string, len(srv.remarks))
+	for k, v := range srv.remarks {
+		snapshot[k] = v
+	}
+	srv.remarksMux.Unlock()
+
+	if srv.cfg.RemarksFile != "" {
+		if err := saveRemarksFile(srv.cfg.RemarksFile, snapshot); err != nil {
+			log.Error().Err(err).Msg("failed to save remarks")
+		}
+	}
 }

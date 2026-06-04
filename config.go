@@ -20,6 +20,8 @@ type Config struct {
 	HttpProxyRedirURL    string
 	HttpProxyRedirDomain string
 
+	RemarksFile string
+
 	Token        string
 	DevHookUrl   string
 	UserHookUrl  string
@@ -61,6 +63,8 @@ func (cfg *Config) Parse(c *cli.Command) error {
 		"local-auth":    &cfg.LocalAuth,
 		"password":      &cfg.Password,
 		"allow-origins": &cfg.AllowOrigins,
+
+		"remarks-file": &cfg.RemarksFile,
 
 		"pprof": &cfg.PprofAddr,
 

@@ -94,6 +94,10 @@ func main() {
 				Name:  "pprof",
 				Usage: "enable pprof and listen on specified address (e.g. localhost:6060)",
 			},
+			&cli.StringFlag{
+				Name:  "remarks-file",
+				Usage: "file path to persist device remarks",
+			},
 			&cli.BoolFlag{
 				Name:    "verbose",
 				Aliases: []string{"V"},
@@ -168,6 +172,10 @@ func cmdAction(c context.Context, cmd *cli.Command) error {
 	}
 
 	srv := &RttyServer{cfg: cfg}
+
+	if err := srv.LoadRemarks(); err != nil {
+		log.Error().Err(err).Msg("failed to load remarks")
+	}
 
 	return srv.Run()
 }
