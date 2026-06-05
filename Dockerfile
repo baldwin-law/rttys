@@ -16,4 +16,4 @@ RUN CGO_ENABLED=0 \
 
 FROM swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/library/alpine:latest
 COPY --from=rttys /rttys-build/rttys /usr/bin/rttys
-ENTRYPOINT ["/usr/bin/rttys", "--remarks-file /remarks.conf" ]
+ENTRYPOINT ["/usr/bin/rttys"]
